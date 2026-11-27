@@ -1,0 +1,902 @@
+﻿<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>HidroLuanda | Monitorização do Risco de Inundações</title>
+
+    <meta
+        name="description"
+        content="HidroLuanda - Sistema de Monitorização e Previsão do Risco de Inundações na província de Luanda, Angola."
+    >
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <link rel="stylesheet" href="assets/css/output.css">
+</head>
+
+<body>
+
+<div class="application">
+
+    <!-- ================================================== -->
+    <!-- SIDEBAR                                            -->
+    <!-- ================================================== -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+
+            <div class="brand-symbol">
+                <i data-lucide="waves"></i>
+            </div>
+
+            <div class="brand-content">
+                <strong>HidroLuanda</strong>
+                <span>MONITORIZAÇÃO DE INUNDAÇÕES</span>
+            </div>
+
+        </div>
+
+        <div class="sidebar-section-label">
+            MONITORIZAÇÃO
+        </div>
+
+        <nav class="main-navigation">
+
+            <a href="#overview" class="navigation-item active" data-page="overview">
+                <i data-lucide="layout-dashboard"></i>
+                <span>Visão geral</span>
+            </a>
+
+            <a href="#risk-map" class="navigation-item" data-page="risk-map">
+                <i data-lucide="map"></i>
+                <span>Mapa de risco</span>
+            </a>
+
+            <a href="#rainfall" class="navigation-item" data-page="rainfall">
+                <i data-lucide="cloud-rain"></i>
+                <span>Precipitação</span>
+            </a>
+
+            <a href="#susceptibility" class="navigation-item" data-page="susceptibility">
+                <i data-lucide="mountain"></i>
+                <span>Susceptibilidade</span>
+            </a>
+
+            <a href="#analysis" class="navigation-item" data-page="analysis">
+                <i data-lucide="chart-no-axes-combined"></i>
+                <span>Análise de risco</span>
+            </a>
+
+            <div class="sidebar-section-label secondary-label">
+                INFORMAÇÃO
+            </div>
+
+            <a href="#methodology" class="navigation-item" data-page="methodology">
+                <i data-lucide="database"></i>
+                <span>Dados e metodologia</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="system-status">
+                <span class="status-indicator" id="system-status-indicator"></span>
+
+                <div>
+                    <strong id="system-status-text">A verificar sistema</strong>
+                    <span>Estado da plataforma</span>
+                </div>
+            </div>
+
+            <div class="sidebar-version">
+                HIDROLUANDA
+                <span>VERSÃO 1.0.0</span>
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- ================================================== -->
+    <!-- MAIN CONTENT                                       -->
+    <!-- ================================================== -->
+
+    <main class="main-content">
+
+        <div class="app-activity" id="app-activity" role="status" aria-live="polite" aria-hidden="true">
+            <span class="activity-spinner" aria-hidden="true"></span>
+            <span class="app-activity-copy">
+                <strong id="app-activity-title">A actualizar</strong>
+                <small>Por favor aguarde</small>
+            </span>
+        </div>
+
+        <!-- TOPBAR -->
+
+        <header class="topbar">
+
+            <div class="breadcrumb">
+
+                <span>Monitorização</span>
+
+                <i data-lucide="chevron-right"></i>
+
+                <strong id="breadcrumb-page">Visão geral</strong>
+
+            </div>
+
+            <div class="topbar-right">
+
+                <div class="date-selector-container topbar-date">
+                    <label for="risk-date">DATA DE ANÁLISE</label>
+                    <select id="risk-date" aria-label="Data de análise">
+                        <option value="">A carregar datas...</option>
+                    </select>
+                </div>
+
+                <div class="environment-badge">
+                    <span></span>
+                    AMBIENTE DE ANÁLISE
+                </div>
+
+                <div class="topbar-divider"></div>
+
+                <div class="update-information">
+                    <span>Última actualização</span>
+                    <strong id="last-update">A consultar...</strong>
+                </div>
+
+                <button class="icon-button" id="refresh-button" title="Actualizar dados">
+                    <i data-lucide="refresh-cw"></i>
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <!-- OVERVIEW -->
+
+        <section class="page-container page-view" id="page-overview" data-title="Visão geral">
+
+            <div class="page-heading">
+                <div>
+                    <div class="eyebrow">INTELIGÊNCIA TERRITORIAL</div>
+                    <h1>Monitorização do risco de inundação</h1>
+                    <p>Resumo da susceptibilidade, precipitação prevista e risco relativo na província de Luanda.</p>
+                </div>
+                <div class="forecast-period">
+                    <span>PERÍODO DA PREVISÃO</span>
+                    <strong id="overview-period">A consultar dados</strong>
+                </div>
+            </div>
+
+            <section class="kpi-grid overview-kpis">
+                <article class="kpi-card">
+                    <div class="kpi-header"><span>Células territoriais</span><i data-lucide="grid-3x3"></i></div>
+                    <div class="kpi-value" id="ov-total-cells">—</div>
+                    <div class="kpi-footer"><span>Grelha geográfica</span><span class="kpi-neutral">Luanda</span></div>
+                </article>
+                <article class="kpi-card">
+                    <div class="kpi-header"><span>Cobertura de susceptibilidade</span><i data-lucide="layers"></i></div>
+                    <div class="kpi-value"><span id="ov-coverage">—</span><small>%</small></div>
+                    <div class="kpi-footer"><span id="ov-susceptibility-count">—</span><span class="kpi-neutral">Disponível</span></div>
+                </article>
+                <article class="kpi-card">
+                    <div class="kpi-header"><span>Células com risco</span><i data-lucide="map-pinned"></i></div>
+                    <div class="kpi-value" id="ov-risk-cells">—</div>
+                    <div class="kpi-footer"><span>Na data seleccionada</span><span class="kpi-neutral" id="ov-risk-date">—</span></div>
+                </article>
+                <article class="kpi-card">
+                    <div class="kpi-header"><span>Risco máximo</span><i data-lucide="activity"></i></div>
+                    <div class="kpi-value" id="ov-max-risk">—</div>
+                    <div class="kpi-footer"><span>Índice relativo</span><span class="kpi-neutral">0 — 1</span></div>
+                </article>
+            </section>
+
+            <section class="overview-grid">
+                <article class="dashboard-panel overview-map-panel">
+                    <div class="panel-heading">
+                        <div><h2>Distribuição territorial do risco</h2><p>Camada geográfica para a data seleccionada</p></div>
+                        <button class="text-action" type="button" data-navigate="risk-map">Abrir mapa <i data-lucide="arrow-up-right"></i></button>
+                    </div>
+                    <div class="mini-map-wrap"><div id="overview-map" class="mini-map"></div><div class="mini-map-legend"><span><i class="legend-dot risk-low"></i>Baixo</span><span><i class="legend-dot risk-moderate"></i>Moderado</span><span><i class="legend-dot risk-high"></i>Alto</span><span><i class="legend-dot risk-very-high"></i>Muito alto</span><span><i class="legend-dot risk-unavailable"></i>Sem dados</span></div></div>
+                </article>
+                <article class="dashboard-panel">
+                    <div class="panel-heading"><div><h2>Distribuição dos níveis de risco</h2><p>Células avaliadas na data seleccionada</p></div></div>
+                    <div class="chart-container overview-chart"><div id="overview-risk-chart" role="img" aria-label="Distribuição dos níveis de risco"></div></div>
+                </article>
+                <article class="dashboard-panel">
+                    <div class="panel-heading"><div><h2>Previsão e risco diário</h2><p>Precipitação média (mm) e índice médio de risco</p></div></div>
+                    <div class="chart-container overview-chart"><div id="overview-trend-chart" role="img" aria-label="Evolução da precipitação prevista e do risco"></div></div>
+                </article>
+                <article class="dashboard-panel coverage-panel">
+                    <div class="panel-heading"><div><h2>Disponibilidade dos dados</h2><p>Cobertura da grelha territorial</p></div></div>
+                    <div class="coverage-summary">
+                        <div><span>Com susceptibilidade</span><strong id="ov-covered-cells">—</strong></div>
+                        <div><span>Sem susceptibilidade</span><strong id="ov-missing-cells">—</strong></div>
+                        <div class="coverage-track"><span id="ov-coverage-bar"></span></div>
+                        <small>As células sem dados não são classificadas como risco baixo.</small>
+                    </div>
+                </article>
+                <article class="dashboard-panel compass-panel">
+                    <div class="panel-heading"><div><h2>Orientação cardeal</h2><p>Bússola de referência</p></div></div>
+                    <div class="compass-content">
+                        <div class="compass" role="img" aria-label="Bússola de referência: Norte, Nordeste, Este, Sudeste, Sul, Sudoeste, Oeste e Noroeste">
+                            <span class="compass-direction compass-north">Norte</span>
+                            <span class="compass-direction compass-northeast">NE</span>
+                            <span class="compass-direction compass-east">Este</span>
+                            <span class="compass-direction compass-southeast">SE</span>
+                            <span class="compass-direction compass-south">Sul</span>
+                            <span class="compass-direction compass-southwest">SO</span>
+                            <span class="compass-direction compass-west">Oeste</span>
+                            <span class="compass-direction compass-northwest">NO</span>
+                            <span class="compass-ticks" aria-hidden="true"></span>
+                            <div class="compass-rose" aria-hidden="true">
+                                <span class="compass-needle compass-needle-north"></span>
+                                <span class="compass-needle compass-needle-south"></span>
+                                <span class="compass-center"></span>
+                            </div>
+                        </div>
+                        <p class="compass-bearing">N 0° <span>·</span> E 90° <span>·</span> S 180° <span>·</span> O 270°</p>
+                    </div>
+                </article>
+            </section>
+
+            <footer class="page-footer"><span>HIDROLUANDA</span><span>Índice relativo de triagem territorial · Angola</span></footer>
+        </section>
+
+        <!-- RISK MAP -->
+
+        <section class="page-container page-view hidden" id="page-risk-map" data-title="Mapa de risco">
+
+            <div class="page-heading">
+
+                <div>
+
+                    <div class="eyebrow">
+                        INTELIGÊNCIA TERRITORIAL
+                    </div>
+
+                    <h1>Monitorização do risco de inundação</h1>
+
+                    <p>
+                        Análise geoespacial da susceptibilidade do terreno
+                        e da precipitação prevista na província de Luanda.
+                    </p>
+
+                </div>
+
+                <span class="coverage-note" id="map-coverage-note">A carregar cobertura geográfica</span>
+
+            </div>
+
+
+            <!-- KPI SECTION -->
+
+            <section class="kpi-grid">
+
+                <article class="kpi-card">
+
+                    <div class="kpi-header">
+                        <span>Células geográficas</span>
+                        <i data-lucide="grid-3x3"></i>
+                    </div>
+
+                    <div class="kpi-value" id="total-cells">—</div>
+
+                    <div class="kpi-footer">
+                        <span>Grelha territorial</span>
+                        <span class="kpi-neutral">2 km</span>
+                    </div>
+
+                </article>
+
+
+                <article class="kpi-card">
+
+                    <div class="kpi-header">
+                        <span>Cobertura de susceptibilidade</span>
+                        <i data-lucide="layers"></i>
+                    </div>
+
+                    <div class="kpi-value">
+                        <span id="coverage-value">—</span>
+                        <small>%</small>
+                    </div>
+
+                    <div class="kpi-progress">
+                        <div id="coverage-progress"></div>
+                    </div>
+
+                    <div class="kpi-footer">
+                        <span id="coverage-description">A consultar dados</span>
+                        <span class="kpi-neutral">Cobertura</span>
+                    </div>
+
+                </article>
+
+
+                <article class="kpi-card">
+
+                    <div class="kpi-header">
+                        <span>Células avaliadas</span>
+                        <i data-lucide="map-pinned"></i>
+                    </div>
+
+                    <div class="kpi-value" id="evaluated-cells">—</div>
+
+                    <div class="kpi-footer">
+                        <span>Data seleccionada</span>
+                        <span class="kpi-neutral">GeoJSON</span>
+                    </div>
+
+                </article>
+
+
+                <article class="kpi-card">
+
+                    <div class="kpi-header">
+                        <span>Índice máximo de risco</span>
+                        <i data-lucide="activity"></i>
+                    </div>
+
+                    <div class="kpi-value" id="maximum-risk">—</div>
+
+                    <div class="kpi-footer">
+                        <span>Índice relativo</span>
+                        <span class="kpi-neutral">0 — 1</span>
+                    </div>
+
+                </article>
+
+            </section>
+
+
+            <!-- MAP AND DETAIL PANEL -->
+
+            <div class="map-filter-bar">
+                <label for="territory-search">PESQUISAR TERRITÓRIO
+                    <input id="territory-search" type="search" list="territory-search-options" placeholder="Município ou divisão disponível">
+                    <datalist id="territory-search-options"></datalist>
+                </label>
+                <label>NÍVEL DE RISCO
+                    <select id="risk-level-filter">
+                        <option value="">Todos os níveis</option>
+                        <option value="1">Baixo</option>
+                        <option value="2">Moderado</option>
+                        <option value="3">Alto</option>
+                        <option value="4">Muito alto</option>
+                    </select>
+                </label>
+                <label for="cell-search">PESQUISAR CÉLULA
+                    <input id="cell-search" type="search" placeholder="Código ou identificador">
+                </label>
+                <label for="map-base-layer">MAPA BASE
+                    <select id="map-base-layer">
+                        <option value="streets">Ruas — OpenStreetMap</option>
+                        <option value="topographic">Topográfico — Esri</option>
+                        <option value="satellite">Satélite — Esri</option>
+                    </select>
+                </label>
+                <button class="secondary-button" id="clear-map-filters" type="button"><i data-lucide="rotate-ccw"></i> Limpar filtros</button>
+                <button class="secondary-button" id="fullscreen-map-button" type="button"><i data-lucide="maximize"></i> Ecrã inteiro</button>
+            </div>
+
+            <section class="workspace-grid">
+
+                <aside class="map-layers-panel" aria-label="Camadas do mapa">
+                    <div class="layers-heading">
+                        <div><h2>Camadas</h2><p>Dados disponíveis para Luanda</p></div>
+                        <i data-lucide="layers"></i>
+                    </div>
+                    <fieldset class="map-layer-group">
+                        <legend>Limites administrativos</legend>
+                        <label class="map-layer-toggle"><input id="layer-province" type="checkbox" checked><span class="layer-swatch layer-swatch--province"></span>Província</label>
+                        <label class="map-layer-toggle"><input id="layer-municipality" type="checkbox" checked><span class="layer-swatch layer-swatch--municipality"></span>Municípios</label>
+                        <label class="map-layer-toggle"><input id="layer-district" type="checkbox" checked><span class="layer-swatch layer-swatch--district"></span>Distritos urbanos</label>
+                        <label class="map-layer-toggle"><input id="layer-subdivision" type="checkbox"><span class="layer-swatch layer-swatch--subdivision"></span>Subdivisões sem tipo confirmado</label>
+                        <label class="map-layer-toggle map-layer-toggle--unavailable"><input type="checkbox" disabled><span class="layer-swatch layer-swatch--unavailable"></span>Comunas — sem polígonos verificados</label>
+                        <label class="map-layer-toggle map-layer-toggle--unavailable"><input type="checkbox" disabled><span class="layer-swatch layer-swatch--unavailable"></span>Bairros — sem polígonos fiáveis</label>
+                    </fieldset>
+                    <fieldset class="map-layer-group">
+                        <legend>Análise e contexto</legend>
+                        <label class="map-layer-toggle"><input id="layer-risk" type="checkbox" checked><span class="layer-swatch layer-swatch--risk"></span>Células de risco</label>
+                        <label class="map-layer-toggle"><input id="layer-susceptibility" type="checkbox"><span class="layer-swatch layer-swatch--susceptibility"></span>Susceptibilidade</label>
+                        <label class="map-layer-toggle"><input id="layer-rainfall" type="checkbox"><span class="layer-swatch layer-swatch--rainfall"></span>Precipitação</label>
+                        <label class="map-layer-toggle"><input id="layer-drainage" type="checkbox"><span class="layer-swatch layer-swatch--drainage"></span>Rede de drenagem</label>
+                    </fieldset>
+                    <p class="layers-source-note">As geometrias e indicadores são apresentados apenas quando existem dados na fonte/API.</p>
+                </aside>
+
+                <div class="map-panel">
+
+                    <div class="panel-heading">
+
+                        <div>
+                            <h2>Distribuição geográfica do risco</h2>
+                            <p id="map-active-layer-label">Camada analítica: ÍNDICE DE RISCO</p>
+                        </div>
+
+                        <div class="map-heading-actions">
+
+                            <span class="live-data-label">
+                                <span></span>
+                                DADOS DA API
+                            </span>
+
+                            <button
+                                class="map-action-button"
+                                id="fit-map-button"
+                                title="Enquadrar células"
+                            >
+                                <i data-lucide="maximize"></i>
+                            </button>
+                            <button class="map-action-button" id="fullscreen-map-icon" title="Ecrã inteiro" aria-label="Ecrã inteiro">
+                                <i data-lucide="expand"></i>
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="map-container">
+
+                        <div id="risk-map"></div>
+                        <div class="map-tile-loading hidden" id="map-tile-loading" role="status" aria-live="polite">
+                            <span class="activity-spinner" aria-hidden="true"></span>
+                            <span>A carregar cartografia...</span>
+                        </div>
+
+                        <!-- COMPASS -->
+
+                        <div class="map-compass">
+
+                            <span class="compass-north">N</span>
+
+                            <div class="compass-needle">
+                                <div class="needle-north"></div>
+                                <div class="needle-south"></div>
+                            </div>
+
+                            <span class="compass-south">S</span>
+
+                        </div>
+
+
+                        <!-- MAP LEGEND -->
+
+                        <div class="map-legend">
+
+                            <strong id="map-legend-title">ÍNDICE DE RISCO</strong>
+
+                            <div id="map-risk-legend">
+                            <div class="legend-item">
+                                <span class="legend-color risk-low"></span>
+                                <span>Baixo</span>
+                            </div>
+
+                            <div class="legend-item">
+                                <span class="legend-color risk-moderate"></span>
+                                <span>Moderado</span>
+                            </div>
+
+                            <div class="legend-item">
+                                <span class="legend-color risk-high"></span>
+                                <span>Alto</span>
+                            </div>
+
+                            <div class="legend-item">
+                                <span class="legend-color risk-very-high"></span>
+                                <span>Muito alto</span>
+                            </div>
+
+                            <div class="legend-item">
+                                <span class="legend-color risk-unavailable"></span>
+                                <span>Sem dados</span>
+                            </div>
+                            </div>
+                            <div id="map-susceptibility-legend" class="hidden">
+                                <div class="legend-item"><span class="legend-color" style="background:#d9f0e2"></span><span>Baixa · 0–0,25</span></div>
+                                <div class="legend-item"><span class="legend-color" style="background:#8ccfa8"></span><span>Moderada · 0,25–0,50</span></div>
+                                <div class="legend-item"><span class="legend-color" style="background:#f6d677"></span><span>Alta · 0,50–0,75</span></div>
+                                <div class="legend-item"><span class="legend-color" style="background:#be4050"></span><span>Muito alta · 0,75–1</span></div>
+                                <div class="legend-item"><span class="legend-color risk-unavailable"></span><span>Sem dados</span></div>
+                            </div>
+                            <div id="map-rainfall-legend" class="hidden">
+                                <div class="map-gradient map-gradient--blue"></div>
+                                <div class="map-scale-values"><span>Menor: <b id="map-rainfall-min">—</b></span><span>Maior: <b id="map-rainfall-max">—</b></span></div>
+                                <div class="legend-item"><span class="legend-color risk-unavailable"></span><span>Sem dados</span></div>
+                            </div>
+
+                        </div>
+
+
+                        <!-- MAP LOADING -->
+
+                        <div class="map-loading" id="map-loading">
+
+                            <div class="loading-spinner"></div>
+
+                            <span>A carregar informação geoespacial...</span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="map-footer">
+
+                        <div>
+                            <i data-lucide="map-pin"></i>
+                            <span id="map-coordinates">
+                                Seleccione uma célula no mapa
+                            </span>
+                        </div>
+
+                        <div>
+                            <span id="map-feature-count">0 células</span>
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <!-- CELL DETAIL -->
+
+                <aside class="detail-panel">
+
+                    <div class="panel-heading detail-heading">
+
+                        <div>
+                            <h2>Informação territorial</h2>
+                            <p id="detail-panel-subtitle">Seleccione uma região ou célula</p>
+                        </div>
+
+                        <button class="map-action-button" id="clear-selection" type="button" title="Limpar selecção" aria-label="Limpar selecção">
+                            <i data-lucide="x"></i>
+                        </button>
+
+                    </div>
+
+                    <div class="detail-loading hidden" id="detail-loading" role="status" aria-live="polite">
+                        <span class="activity-spinner" aria-hidden="true"></span>
+                        <strong id="detail-loading-title">A consultar dados</strong>
+                        <span id="detail-loading-description">A pesquisar informação territorial...</span>
+                    </div>
+
+                    <div class="empty-selection" id="empty-selection">
+
+                        <div class="empty-selection-icon">
+                            <i data-lucide="mouse-pointer-click"></i>
+                        </div>
+
+                        <strong>Nenhuma célula seleccionada</strong>
+
+                        <p>
+                            Seleccione uma célula no mapa para consultar
+                            os seus indicadores territoriais e a evolução
+                            diária do risco.
+                        </p>
+
+                    </div>
+
+
+                    <div id="cell-information" class="cell-information hidden">
+
+                        <div class="selected-cell-heading">
+
+                            <span class="selected-cell-label">IDENTIFICADOR</span>
+
+                            <strong id="cell-code">—</strong>
+
+                            <span id="cell-risk-label" class="risk-badge">—</span>
+
+                        </div>
+
+
+                        <div class="risk-gauge-container">
+
+                            <div class="risk-gauge" id="risk-gauge">
+
+                                <div class="gauge-inner">
+
+                                    <strong id="cell-risk-value">—</strong>
+
+                                    <span>ÍNDICE DE RISCO</span>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="detail-section">
+
+                            <h3>Localização</h3>
+
+                            <div class="detail-row">
+                                <span>Latitude</span>
+                                <strong id="cell-latitude">—</strong>
+                            </div>
+
+                            <div class="detail-row">
+                                <span>Longitude</span>
+                                <strong id="cell-longitude">—</strong>
+                            </div>
+                        </div>
+
+                        <div class="detail-section">
+                            <h3>Divisão administrativa</h3>
+                            <div class="detail-row"><span>Província</span><strong id="cell-province">—</strong></div>
+                            <div class="detail-row"><span>Município</span><strong id="cell-municipality">—</strong></div>
+                            <div class="detail-row"><span>Distrito</span><strong id="cell-district">—</strong></div>
+                            <div class="detail-row"><span>Comuna</span><strong id="cell-commune">—</strong></div>
+                            <div class="detail-row"><span>Bairro</span><strong id="cell-neighborhood">—</strong></div>
+                        </div>
+
+                        <div class="detail-section">
+
+                            <h3>Factores do terreno</h3>
+
+                            <div class="detail-row">
+                                <span>Altitude</span>
+                                <strong id="cell-altitude">—</strong>
+                            </div>
+
+                            <div class="detail-row">
+                                <span>Declive</span>
+                                <strong id="cell-slope">—</strong>
+                            </div>
+
+                            <div class="detail-row">
+                                <span>Elevação relativa</span>
+                                <strong id="cell-relative-elevation">—</strong>
+                            </div>
+
+                            <div class="detail-row">
+                                <span>Acumulação de fluxo</span>
+                                <strong id="cell-flow">—</strong>
+                            </div>
+
+                            <div class="detail-row">
+                                <span>Índice TWI</span>
+                                <strong id="cell-twi">—</strong>
+                            </div>
+
+                            <div class="detail-row">
+                                <span>Susceptibilidade</span>
+                                <strong id="cell-susceptibility">—</strong>
+                            </div>
+
+                        </div>
+
+
+                        <div class="detail-section">
+
+                            <h3>Resumo da previsão</h3>
+
+                            <div class="detail-row">
+                                <span>Dias disponíveis</span>
+                                <strong id="cell-days">—</strong>
+                            </div>
+
+                            <div class="detail-row">
+                                <span>Risco médio</span>
+                                <strong id="cell-average-risk">—</strong>
+                            </div>
+
+                            <div class="detail-row">
+                                <span>Risco máximo</span>
+                                <strong id="cell-maximum-risk">—</strong>
+                            </div>
+                            <div class="detail-row">
+                                <span>Perigo na data</span>
+                                <strong id="cell-danger">—</strong>
+                            </div>
+                            <div class="detail-row">
+                                <span>Precipitação prevista</span>
+                                <strong id="cell-rainfall">—</strong>
+                            </div>
+                            <div class="detail-row">
+                                <span>Máxima horária</span>
+                                <strong id="cell-hourly-rainfall">—</strong>
+                            </div>
+                            <div class="detail-row">
+                                <span>Chuva antecedente (3 / 7 / 14 dias)</span>
+                                <strong id="cell-antecedent-rainfall">—</strong>
+                            </div>
+
+                        </div>
+
+
+                        <div class="detail-section">
+
+                            <h3>Evolução diária do risco</h3>
+
+                            <div class="cell-chart-container">
+                                <div id="cell-risk-chart" role="img" aria-label="Gráfico da evolução diária do risco, perigo e susceptibilidade"></div>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div id="region-information" class="region-information hidden">
+                        <div class="selected-cell-heading">
+                            <span class="selected-cell-label" id="region-type">DIVISÃO ADMINISTRATIVA</span>
+                            <strong id="region-name">—</strong>
+                        </div>
+                        <div class="detail-section">
+                            <h3>Identificação</h3>
+                            <div class="detail-row"><span>Município</span><strong id="region-municipality">—</strong></div>
+                            <div class="detail-row"><span>Código da fonte</span><strong id="region-code">—</strong></div>
+                            <div class="detail-row"><span>Área geodésica</span><strong id="region-area">—</strong></div>
+                        </div>
+                        <div class="detail-section">
+                            <h3>Cobertura de dados</h3>
+                            <div class="detail-row"><span>Células na região</span><strong id="region-cell-count">—</strong></div>
+                            <div class="detail-row"><span>Células com risco</span><strong id="region-risk-count">—</strong></div>
+                            <div class="detail-row"><span>Cobertura de risco</span><strong id="region-risk-coverage">—</strong></div>
+                            <div class="detail-row"><span>Cobertura de susceptibilidade</span><strong id="region-susceptibility-coverage">—</strong></div>
+                            <div class="detail-row"><span>Data da análise</span><strong id="region-analysis-date">—</strong></div>
+                        </div>
+                        <div class="detail-section">
+                            <h3>Distribuição das classes de risco</h3>
+                            <div id="region-risk-distribution" class="region-risk-distribution"></div>
+                        </div>
+                        <div class="detail-section">
+                            <h3>Índice de risco</h3>
+                            <div class="detail-row"><span>Médio</span><strong id="region-average-risk">—</strong></div>
+                            <div class="detail-row"><span>Máximo</span><strong id="region-maximum-risk">—</strong></div>
+                        </div>
+                    </div>
+
+                </aside>
+
+            </section>
+
+
+            <!-- METHODOLOGY NOTE -->
+
+            <div class="methodology-notice">
+
+                <i data-lucide="info"></i>
+
+                <p>
+                    <strong>Nota metodológica:</strong>
+                    o índice apresentado representa uma avaliação relativa
+                    que combina perigo associado à precipitação prevista
+                    e susceptibilidade topográfica. Não corresponde a uma
+                    probabilidade calibrada de inundação nem substitui
+                    medições hidrológicas ou modelação hidráulica.
+                </p>
+
+            </div>
+
+
+            <footer class="page-footer">
+
+                <span>HIDROLUANDA</span>
+
+                <span>
+                    Plataforma de análise geoespacial · Angola
+                </span>
+
+            </footer>
+
+        </section>
+
+        <!-- RAINFALL -->
+
+        <section class="page-container page-view hidden" id="page-rainfall" data-title="Precipitação">
+            <div class="page-heading">
+                <div>
+                    <div class="eyebrow">METEOROLOGIA</div>
+                    <h1>Precipitação prevista</h1>
+                    <p>Previsão diária e acumulados antecedentes apresentados em separado para a província de Luanda.</p>
+                </div>
+                <div class="forecast-period"><span>DATA SELECCIONADA</span><strong id="rain-selected-date">—</strong></div>
+            </div>
+            <section class="kpi-grid">
+                <article class="kpi-card"><div class="kpi-header"><span>Média espacial diária</span><i data-lucide="cloud-rain"></i></div><div class="kpi-value" id="rain-average">—</div><div class="kpi-footer"><span>Previsão diária</span><span class="kpi-neutral">mm</span></div></article>
+                <article class="kpi-card"><div class="kpi-header"><span>Máximo diário</span><i data-lucide="cloud-drizzle"></i></div><div class="kpi-value" id="rain-maximum">—</div><div class="kpi-footer"><span>Entre células com previsão</span><span class="kpi-neutral">mm</span></div></article>
+                <article class="kpi-card"><div class="kpi-header"><span>Máxima horária espacial</span><i data-lucide="timer"></i></div><div class="kpi-value" id="rain-hourly-maximum">—</div><div class="kpi-footer"><span>Máximo horário previsto</span><span class="kpi-neutral">mm</span></div></article>
+                <article class="kpi-card"><div class="kpi-header"><span>Células com previsão</span><i data-lucide="map"></i></div><div class="kpi-value" id="rain-cells">—</div><div class="kpi-footer"><span>Registos da data</span><span class="kpi-neutral">Células</span></div></article>
+            </section>
+            <section class="analytics-grid">
+                <article class="dashboard-panel chart-panel-wide"><div class="panel-heading"><div><h2>Precipitação prevista por dia</h2><p>Média e máximo espacial · mm; máximo comparado com limiares históricos de 24 horas</p></div></div><div class="chart-container analytics-chart"><div id="rain-daily-chart" role="img" aria-label="Precipitação média e máxima diária prevista, comparada com limiares históricos"></div></div></article>
+                <article class="dashboard-panel chart-panel-wide"><div class="panel-heading"><div><h2>Máxima horária prevista</h2><p>Máximo espacial por dia · comparado com limiares históricos horários</p></div></div><div class="chart-container analytics-chart"><div id="rain-hourly-chart" role="img" aria-label="Máxima horária prevista e limiares históricos"></div></div></article>
+                <article class="dashboard-panel"><div class="panel-heading"><div><h2>Acumulados antecedentes</h2><p>Histórico antecedente, não previsão futura</p></div></div><div class="chart-container analytics-chart"><div id="rain-antecedent-chart" role="img" aria-label="Médias espaciais dos acumulados antecedentes"></div></div></article>
+                <article class="dashboard-panel chart-panel-wide"><div class="panel-heading"><div><h2>Distribuição espacial da precipitação</h2><p>Previsão diária por célula · seleccione uma unidade territorial</p></div><label class="inline-filter">CAMADA
+                    <select id="rain-map-metric"><option value="rainfall">Precipitação diária</option><option value="antecedent_rainfall_3d">Antecedente 3 dias</option><option value="antecedent_rainfall_7d">Antecedente 7 dias</option><option value="antecedent_rainfall_14d">Antecedente 14 dias</option></select>
+                </label></div><div class="map-container analytics-map"><div id="rainfall-map"></div><div class="map-scale-legend"><strong id="rain-map-legend-title">Precipitação prevista (mm)</strong><div class="map-gradient"></div><div class="map-scale-values"><span>Menor: <b id="rain-map-min">—</b></span><span>Maior: <b id="rain-map-max">—</b></span></div></div></div><div class="map-footer"><span id="rain-map-count">— células</span><span>Sem dados apresentados separadamente</span></div></article>
+                <article class="dashboard-panel rainfall-notes"><div class="panel-heading"><div><h2>Contexto meteorológico</h2><p>Interpretação dos dados disponíveis</p></div></div><div class="coverage-summary"><div><span>Período da previsão</span><strong id="rain-period">—</strong></div><div><span>Limiares históricos</span><strong id="rain-threshold-period">—</strong></div><small>Os limiares são apresentados como referência histórica. Não se comparam automaticamente com acumulados de janelas temporais incompatíveis.</small></div></article>
+            </section>
+            <footer class="page-footer"><span>HIDROLUANDA</span><span>Precipitação prevista e acumulados antecedentes são variáveis distintas</span></footer>
+        </section>
+
+        <!-- SUSCEPTIBILITY -->
+
+        <section class="page-container page-view hidden" id="page-susceptibility" data-title="Susceptibilidade">
+            <div class="page-heading"><div><div class="eyebrow">CARACTERIZAÇÃO TERRITORIAL</div><h1>Susceptibilidade do terreno</h1><p>Condição territorial relativa para acumulação de água. Não representa a probabilidade de ocorrência de inundação.</p></div><div class="forecast-period"><span>COBERTURA ESPACIAL</span><strong id="sus-coverage-label">—</strong></div></div>
+            <section class="kpi-grid">
+                <article class="kpi-card"><div class="kpi-header"><span>Células com dados</span><i data-lucide="layers"></i></div><div class="kpi-value" id="sus-available">—</div><div class="kpi-footer"><span>Valores calculados</span><span class="kpi-neutral">Células</span></div></article>
+                <article class="kpi-card"><div class="kpi-header"><span>Cobertura</span><i data-lucide="pie-chart"></i></div><div class="kpi-value"><span id="sus-coverage">—</span><small>%</small></div><div class="kpi-footer"><span id="sus-missing">— sem dados</span><span class="kpi-neutral">Grelha</span></div></article>
+                <article class="kpi-card"><div class="kpi-header"><span>Índice médio</span><i data-lucide="activity"></i></div><div class="kpi-value" id="sus-average">—</div><div class="kpi-footer"><span>Nas células disponíveis</span><span class="kpi-neutral">0 — 1</span></div></article>
+                <article class="kpi-card"><div class="kpi-header"><span>Intervalo observado</span><i data-lucide="scan-line"></i></div><div class="kpi-value range-value" id="sus-range">—</div><div class="kpi-footer"><span>Valores disponíveis</span><span class="kpi-neutral">0 — 1</span></div></article>
+            </section>
+            <section class="analytics-grid">
+                <article class="dashboard-panel chart-panel-wide"><div class="panel-heading"><div><h2>Distribuição das classes</h2><p>Contagem de células com índice calculado</p></div></div><div class="chart-container analytics-chart"><div id="sus-class-chart" role="img" aria-label="Distribuição das classes de susceptibilidade"></div></div></article>
+                <article class="dashboard-panel"><div class="panel-heading"><div><h2>Composição metodológica</h2><p>Pesos do índice de susceptibilidade</p></div></div><div class="weight-list"><div><span>TWI</span><strong>45%</strong><div><i style="width:45%"></i></div></div><div><span>Elevação relativa invertida</span><strong>30%</strong><div><i style="width:30%"></i></div></div><div><span>Declive invertido</span><strong>15%</strong><div><i style="width:15%"></i></div></div><div><span>Acumulação de fluxo</span><strong>10%</strong><div><i style="width:10%"></i></div></div></div></article>
+                <article class="dashboard-panel chart-panel-wide"><div class="panel-heading"><div><h2>Camada temática de susceptibilidade</h2><p>Células sem índice permanecem sem classificação</p></div><label class="inline-filter">CAMADA
+                    <select id="sus-map-metric"><option value="susceptibility">Susceptibilidade</option><option value="twi">Índice TWI</option><option value="slope">Declive</option><option value="elevation">Elevação relativa</option><option value="flow">Acumulação de fluxo</option></select>
+                </label></div><div class="map-container analytics-map"><div id="susceptibility-map"></div><div class="map-scale-legend"><strong id="sus-map-legend-title">Susceptibilidade (0 — 1)</strong><div id="sus-map-gradient" class="map-gradient map-gradient--warm hidden"></div><div id="sus-map-classes" class="susceptibility-legend-colors"><i></i><i></i><i></i><i></i></div><div id="sus-map-scale-values" class="map-scale-values hidden"><span>Menor: <b id="sus-map-min">—</b></span><span>Maior: <b id="sus-map-max">—</b></span></div><div id="sus-map-class-labels" class="map-scale-values"><span>Baixa · 0–0,25</span><span>Muito alta · 0,75–1</span></div></div></div><div class="map-footer"><span id="sus-map-count">— células</span><span>Sem dados não são convertidos em zero</span></div></article>
+                <article class="dashboard-panel"><div class="panel-heading"><div><h2>Distribuição do índice</h2><p>Histograma das células com valor disponível</p></div></div><div class="chart-container analytics-chart"><div id="sus-histogram" role="img" aria-label="Histograma do índice de susceptibilidade"></div></div></article>
+            </section>
+            <footer class="page-footer"><span>HIDROLUANDA</span><span>Índice territorial relativo · sem probabilidade calibrada</span></footer>
+        </section>
+
+        <!-- RISK ANALYSIS -->
+
+        <section class="page-container page-view hidden" id="page-analysis" data-title="Análise de risco">
+            <div class="page-heading"><div><div class="eyebrow">ANÁLISE ESTRATÉGICA</div><h1>Análise do risco relativo</h1><p>Comparação temporal e ranking das células para a data seleccionada.</p></div><div class="forecast-period"><span>DATA DE ANÁLISE</span><strong id="analysis-date">—</strong></div></div>
+            <section class="kpi-grid">
+                <article class="kpi-card"><div class="kpi-header"><span>Risco médio</span><i data-lucide="activity"></i></div><div class="kpi-value" id="analysis-average-risk">—</div>                <div class="kpi-footer"><span>Índice relativo</span><span class="kpi-neutral" id="ov-max-risk-level">—</span></div></article>
+                <article class="kpi-card"><div class="kpi-header"><span>Risco máximo</span><i data-lucide="trending-up"></i></div><div class="kpi-value" id="analysis-maximum-risk">—</div><div class="kpi-footer"><span>Valor na data</span><span class="kpi-neutral">0 — 1</span></div></article>
+                <article class="kpi-card"><div class="kpi-header"><span>Perigo médio</span><i data-lucide="cloud-rain"></i></div><div class="kpi-value" id="analysis-average-danger">—</div><div class="kpi-footer"><span>Índice de perigo</span><span class="kpi-neutral">0 — 1</span></div></article>
+                <article class="kpi-card"><div class="kpi-header"><span>Susceptibilidade média</span><i data-lucide="mountain"></i></div><div class="kpi-value" id="analysis-average-sus">—</div><div class="kpi-footer"><span>Nas células avaliadas</span><span class="kpi-neutral">0 — 1</span></div></article>
+            </section>
+            <section class="analytics-grid">
+                <article class="dashboard-panel chart-panel-wide"><div class="panel-heading"><div><h2>Evolução diária</h2><p>Médias espaciais de risco, perigo e susceptibilidade</p></div></div><div class="chart-container analytics-chart tall-chart"><div id="analysis-trend-chart" role="img" aria-label="Evolução temporal dos índices médios de risco, perigo e susceptibilidade"></div></div></article>
+                <article class="dashboard-panel"><div class="panel-heading"><div><h2>Níveis na data seleccionada</h2><p>Classificações disponíveis na API</p></div></div><div class="chart-container analytics-chart"><div id="analysis-level-chart" role="img" aria-label="Distribuição dos níveis de risco"></div></div></article>
+                <article class="dashboard-panel table-panel"><div class="panel-heading"><div><h2>Células com maior risco</h2><p>Ranking da data seleccionada · seleccione uma célula para ver o mapa</p></div><label class="inline-filter">FILTRAR
+                    <input id="analysis-cell-filter" type="search" placeholder="Código da célula">
+                </label></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Posição</th><th>Data</th><th><button class="table-sort" data-sort-field="cell_code">Célula ↕</button></th><th><button class="table-sort" data-sort-field="danger">Perigo ↕</button></th><th><button class="table-sort" data-sort-field="susceptibility">Susceptibilidade ↕</button></th><th><button class="table-sort" data-sort-field="risk">Risco ↕</button></th><th><button class="table-sort" data-sort-field="risk_level">Nível ↕</button></th></tr></thead><tbody id="critical-cells-body"><tr><td colspan="7">A consultar dados…</td></tr></tbody></table></div></article>
+            </section>
+            <div class="methodology-notice"><i data-lucide="info"></i><p>O risco é um índice relativo de triagem territorial. Não representa uma probabilidade estatística de inundação.</p></div>
+            <footer class="page-footer"><span>HIDROLUANDA</span><span>Resultados dependem da cobertura e da qualidade das fontes</span></footer>
+        </section>
+
+        <!-- METHODOLOGY -->
+
+        <section class="page-container page-view hidden" id="page-methodology" data-title="Dados e metodologia">
+            <div class="page-heading"><div><div class="eyebrow">TRANSPARÊNCIA E QUALIDADE</div><h1>Dados e metodologia</h1><p>Fontes, etapas de processamento, modelo e limitações do sistema.</p></div></div>
+            <section class="methodology-grid">
+                <article class="dashboard-panel"><div class="panel-heading"><div><h2>Fontes de dados</h2><p>Dados utilizados na análise territorial</p></div></div><div class="source-list"><div><strong>OpenStreetMap</strong><span>Rede de drenagem e elementos geográficos.</span></div><div><strong>Copernicus DEM GLO-30</strong><span>Modelo de elevação para derivados topográficos.</span></div><div><strong>Open-Meteo Archive API</strong><span>Precipitação histórica usada na estimação dos limiares.</span></div><div><strong>Open-Meteo Forecast API</strong><span>Precipitação prevista e acumulados antecedentes.</span></div><div><strong>Processamento geoespacial</strong><span>Derivados de relevo, hidrologia e grelha territorial.</span></div></div></article>
+                <article class="dashboard-panel"><div class="panel-heading"><div><h2>Modelo de risco</h2><p>Composição metodológica implementada</p></div></div><div class="formula-block"><span>PERIGO</span><code>0,60 × perigo 24h + 0,40 × perigo 1h</code><span>RISCO</span><code>susceptibilidade × perigo</code><p>Os limiares históricos utilizam os percentis P90, P95 e P99 das janelas temporais disponíveis.</p></div><div class="threshold-table-wrap"><table class="data-table"><thead><tr><th>Janela</th><th>P90</th><th>P95</th><th>P99</th><th>Período</th></tr></thead><tbody id="thresholds-body"><tr><td colspan="5">A consultar dados…</td></tr></tbody></table></div></article>
+                <article class="dashboard-panel"><div class="panel-heading"><div><h2>Processamento geoespacial</h2><p>Da elevação à avaliação relativa</p></div></div><ol class="process-list"><li>Preparação e reprojecção do modelo digital de elevação.</li><li>Condicionamento hidrológico e direcção de fluxo D8.</li><li>Acumulação de fluxo e cálculo do TWI.</li><li>Derivação da elevação relativa e do declive.</li><li>Normalização dos componentes e cálculo da susceptibilidade.</li><li>Normalização da precipitação pelos limiares históricos.</li><li>Combinação do perigo meteorológico com a susceptibilidade.</li></ol></article>
+                <article class="dashboard-panel"><div class="panel-heading"><div><h2>Cobertura actual</h2><p>Valores dinâmicos consultados à API</p></div></div><div class="coverage-summary"><div><span>Células territoriais</span><strong id="method-total-cells">—</strong></div><div><span>Susceptibilidade disponível</span><strong id="method-sus-cells">—</strong></div><div><span>Previsão por célula</span><strong id="method-forecast-cells">—</strong></div><div><span>Registos de risco</span><strong id="method-risk-records">—</strong></div><div><span>Período previsto</span><strong id="method-forecast-period">—</strong></div></div></article>
+                <article class="dashboard-panel limitations-panel"><div class="panel-heading"><div><h2>Limitações e interpretação</h2><p>Utilização responsável dos resultados</p></div></div><ul class="limitation-list"><li>O sistema produz um índice relativo de triagem, não uma probabilidade calibrada de inundação.</li><li>Não estima profundidade de água nem substitui modelação hidráulica ou observações de campo.</li><li>A cobertura espacial é parcial; as células sem susceptibilidade permanecem sem classificação.</li><li>O Copernicus DEM GLO-30 é um modelo de superfície e a drenagem OSM pode estar incompleta.</li><li>As previsões meteorológicas estão sujeitas a actualizações e incerteza.</li><li>Os acumulados antecedentes descrevem precipitação anterior e não são previsão futura.</li></ul></article>
+            </section>
+            <footer class="page-footer"><span>HIDROLUANDA</span><span>Documentação baseada nos dados e parâmetros expostos pela API</span></footer>
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- LIBRARIES -->
+<!-- APPLICATION -->
+    <script src="assets/js/app.bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "hidroluanda",
+  "version": "1.0.0",
+  "description": "Sistema de Monitorização e Previsão do Risco de Inundações na Província de Luanda",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "css:build": "npx @tailwindcss/cli -i ./web/assets/css/input.css -o ./web/assets/css/output.css",
+    "css:watch": "npx @tailwindcss/cli -i ./web/assets/css/input.css -o ./web/assets/css/output.css --watch",
+    "js:build": "esbuild web/assets/js/app.js --bundle --format=iife --target=es2020 --outfile=web/assets/js/app.bundle.js",
+    "js:watch": "esbuild web/assets/js/app.js --bundle --format=iife --target=es2020 --outfile=web/assets/js/app.bundle.js --watch",
+    "build": "npm run css:build && npm run js:build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5"
+  },
+  "dependencies": {
+    "echarts": "^6.1.0",
+    "leaflet": "^1.9.4",
+    "lucide": "^1.74.0",
+    "sweetalert2": "^11.26.25"
+  }
+}
